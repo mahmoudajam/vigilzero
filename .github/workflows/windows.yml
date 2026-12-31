@@ -1,0 +1,36 @@
+name: vigilzero
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Lint, build and test
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Lint
+        run: |
+          pip install ruff==0.17.8
+          ruff check .
+      - name: Build both executables
+        run: ./build.ps1
+      - name: Check that the window libraries load, so its tests are not skipped
+        run: .\.venv\Scripts\python.exe -c "import PySide6.QtWidgets"
+      - name: Test
+        run: .\.venv\Scripts\python.exe -m unittest discover -s tests -v
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vigilzero
+          path: dist/*.exe
+          if-no-files-found: error

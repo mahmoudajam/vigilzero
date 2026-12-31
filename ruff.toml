@@ -1,0 +1,6 @@
+line-length = 130
+extend-exclude = ["legacy"]
+
+[lint]
+select = ["E", "F", "W", "B"]
+ignore = ["B008"]  # Qt's own signatures use QModelIndex() defaults

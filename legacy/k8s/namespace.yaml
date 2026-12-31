@@ -1,0 +1,8 @@
+# vigilzero Kubernetes namespace
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: vigilzero
+  labels:
+    app.kubernetes.io/name: vigilzero
+    app.kubernetes.io/managed-by: kubectl

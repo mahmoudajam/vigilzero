@@ -1,0 +1,101 @@
+# vigilzero — PostgreSQL Deployment, Service, and PersistentVolumeClaim
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: vigilzero-postgres-pvc
+  namespace: vigilzero
+  labels:
+    app.kubernetes.io/name: vigilzero
+    app.kubernetes.io/component: database
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vigilzero-postgres
+  namespace: vigilzero
+  labels:
+    app.kubernetes.io/name: vigilzero
+    app.kubernetes.io/component: database
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: vigilzero-postgres
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: vigilzero-postgres
+        app.kubernetes.io/name: vigilzero
+        app.kubernetes.io/component: database
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: vigilzero-secret
+                  key: POSTGRES_USER
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: vigilzero-secret
+                  key: POSTGRES_PASSWORD
+            - name: POSTGRES_DB
+              valueFrom:
+                secretKeyRef:
+                  name: vigilzero-secret
+                  key: POSTGRES_DB
+          volumeMounts:
+            - name: postgres-storage
+              mountPath: /var/lib/postgresql/data
+          livenessProbe:
+            exec:
+              command: ["pg_isready", "-U", "vigilzero"]
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "vigilzero"]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+      volumes:
+        - name: postgres-storage
+          persistentVolumeClaim:
+            claimName: vigilzero-postgres-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vigilzero-postgres
+  namespace: vigilzero
+  labels:
+    app.kubernetes.io/name: vigilzero
+    app.kubernetes.io/component: database
+spec:
+  selector:
+    app: vigilzero-postgres
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: 5432
+  type: ClusterIP

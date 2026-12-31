@@ -1,0 +1,33 @@
+name: legacy archive
+
+on:
+  push:
+    paths: ["legacy/**", ".github/workflows/ci.yml"]
+  pull_request:
+    paths: ["legacy/**", ".github/workflows/ci.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  legacy:
+    name: Lint, test and build the archived stack
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install
+        run: pip install -r legacy/api/requirements.txt -r legacy/worker/requirements.txt pytest ruff==0.17.8
+      - name: Lint
+        run: ruff check --isolated --select E4,E7,E9,F legacy
+      - name: Test
+        run: pytest legacy/tests -v
+      - name: Build images
+        run: |
+          docker build -f legacy/Dockerfile.api -t vigilzero-api:ci legacy
+          docker build -f legacy/Dockerfile.worker -t vigilzero-worker:ci legacy

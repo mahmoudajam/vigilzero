@@ -1,0 +1,28 @@
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+webhook.txt
+allow.txt
+*.pem
+*.key
+*.pfx
+
+# Data that vigilzero writes: may contain the webhook URL or network traffic
+*.db
+*.db-*
+*.db.bak*
+*.pcap
+*.pcapng
+*.log
+
+# Python and builds
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+*.spec
+*.tmp
+scratch/

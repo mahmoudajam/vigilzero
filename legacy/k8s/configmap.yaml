@@ -1,0 +1,14 @@
+# vigilzero ConfigMap — runtime configuration for all pods
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vigilzero-config
+  namespace: vigilzero
+  labels:
+    app.kubernetes.io/name: vigilzero
+data:
+  PROBE_INTERVAL_SECONDS: "60"
+  LATENCY_THRESHOLD_MS: "2000"
+  # RFC1918 private CIDRs + localhost — the safety scope guard
+  ALLOWED_TARGETS: "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,localhost"
+  LOG_LEVEL: "INFO"

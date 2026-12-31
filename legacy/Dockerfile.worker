@@ -1,0 +1,31 @@
+# vigilzero-worker — multi-stage Dockerfile
+# Stage 1: dependency builder
+FROM python:3.11-slim AS builder
+
+WORKDIR /build
+COPY worker/requirements.txt .
+RUN pip install --upgrade pip \
+ && pip install --prefix=/install --no-cache-dir -r requirements.txt
+
+# Stage 2: lean runtime image
+FROM python:3.11-slim AS runtime
+
+LABEL org.opencontainers.image.title="vigilzero-worker" \
+      org.opencontainers.image.description="vigilzero background probe daemon" \
+      org.opencontainers.image.licenses="MIT"
+
+# non-root user for security hardening
+RUN groupadd --system appgroup \
+ && useradd  --system --gid appgroup --no-create-home appuser
+
+WORKDIR /app
+
+COPY --from=builder /install /usr/local
+COPY worker/prober.py .
+
+USER appuser
+
+HEALTHCHECK --interval=60s --timeout=10s --start-period=20s --retries=3 \
+  CMD pgrep -f prober.py || exit 1
+
+CMD ["python", "-u", "prober.py"]

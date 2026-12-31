@@ -1,0 +1,77 @@
+# vigilzero — docker-compose stack
+# Usage: cp .env.example .env && docker compose up -d
+
+services:
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: vigilzero-postgres
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      POSTGRES_USER:     ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB:       ${POSTGRES_DB}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    labels:
+      app: vigilzero
+      component: database
+
+  vigilzero-api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    container_name: vigilzero-api
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      LOG_LEVEL:    ${LOG_LEVEL:-INFO}
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    labels:
+      app: vigilzero
+      component: api
+
+  vigilzero-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    container_name: vigilzero-worker
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL:            ${DATABASE_URL}
+      ALLOWED_TARGETS:         ${ALLOWED_TARGETS}
+      PROBE_INTERVAL_SECONDS:  ${PROBE_INTERVAL_SECONDS:-60}
+      LATENCY_THRESHOLD_MS:    ${LATENCY_THRESHOLD_MS:-2000}
+      LOG_LEVEL:               ${LOG_LEVEL:-INFO}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      vigilzero-api:
+        condition: service_healthy
+    labels:
+      app: vigilzero
+      component: worker
+
+volumes:
+  postgres_data:
+    name: vigilzero_postgres_data

@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>vigilzero</title>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg0:#0a0e14;--bg1:#0d1117;--bg2:#161b22;--bg3:#21262d;
+  --brd:#30363d;--t1:#e6edf3;--t2:#8b949e;--t3:#484f58;
+  --acc:#58a6ff;--grn:#3fb950;--yel:#d29922;--red:#f85149;--pur:#bc8cff;--cyn:#39c5bb;
+  --font:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;
+  --mono:'Cascadia Code','SF Mono',Consolas,monospace;
+  --side:210px;--hdr:52px;
+}
+body{font-family:var(--font);background:var(--bg1);color:var(--t1);height:100vh;overflow:hidden}
+#app{display:grid;grid-template-areas:"hdr hdr" "side main";grid-template-columns:var(--side) 1fr;grid-template-rows:var(--hdr) 1fr;height:100vh}
+#header{grid-area:hdr;background:var(--bg0);border-bottom:1px solid var(--brd);display:flex;align-items:center;justify-content:space-between;padding:0 20px}
+.logo{font-size:16px;font-weight:700;letter-spacing:-.5px;color:var(--acc);display:flex;align-items:center;gap:8px}
+.hdr-right{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--t2)}
+.health-dot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:5px;background:var(--t3)}
+.health-dot.ok{background:var(--grn);box-shadow:0 0 6px var(--grn);animation:pulse 2s infinite}
+.health-dot.bad{background:var(--red);box-shadow:0 0 6px var(--red)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+#sidebar{grid-area:side;background:var(--bg0);border-right:1px solid var(--brd);padding:12px 0;overflow-y:auto}
+.nav-item{display:flex;align-items:center;gap:9px;padding:9.5px 18px;color:var(--t2);text-decoration:none;font-size:13px;cursor:pointer;border-left:3px solid transparent;transition:all .15s}
+.nav-item:hover{color:var(--t1);background:var(--bg2)}
+.nav-item.active{color:var(--acc);border-left-color:var(--acc);background:rgba(88,166,255,.08);font-weight:600}
+#main{grid-area:main;overflow-y:auto;padding:22px}
+.page{display:none}.page.active{display:block}
+h2{font-size:19px;font-weight:600;margin-bottom:16px}
+h3{font-size:13px;font-weight:600;margin-bottom:10px;color:var(--t2);text-transform:uppercase;letter-spacing:.4px}
+.banner{background:rgba(210,153,34,.12);border:1px solid var(--yel);color:var(--yel);padding:10px 14px;border-radius:6px;font-size:13px;margin-bottom:20px;display:none;align-items:center;gap:8px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:22px}
+.card{background:var(--bg2);border:1px solid var(--brd);border-radius:8px;padding:15px}
+.card-label{font-size:11px;text-transform:uppercase;color:var(--t2);letter-spacing:.5px;margin-bottom:6px}
+.card-value{font-size:25px;font-weight:700}
+.card-value.up{color:var(--grn)}.card-value.down{color:var(--red)}
+.tbl-wrap{border-radius:8px;overflow:hidden;border:1px solid var(--brd);margin-bottom:22px}
+table{width:100%;border-collapse:collapse;background:var(--bg2)}
+th{text-align:left;padding:10px 14px;font-size:11px;text-transform:uppercase;color:var(--t2);background:var(--bg3);border-bottom:1px solid var(--brd);letter-spacing:.4px}
+td{padding:9.5px 14px;border-bottom:1px solid var(--brd);font-size:12.5px}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(255,255,255,.02)}
+.text-muted{color:var(--t3);font-style:italic}
+code{font-family:var(--mono);font-size:11.5px;background:var(--bg3);padding:2px 6px;border-radius:3px}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px}
+.dot-up{background:var(--grn)}.dot-down{background:var(--red)}
+.badge{display:inline-block;padding:2px 7px;border-radius:10px;font-size:11px;font-weight:500;margin:1px 2px}
+.b-grn{background:rgba(63,185,80,.15);color:var(--grn)}
+.b-yel{background:rgba(210,153,34,.15);color:var(--yel)}
+.b-red{background:rgba(248,81,73,.15);color:var(--red)}
+.b-blue{background:rgba(88,166,255,.15);color:var(--acc)}
+.b-pur{background:rgba(188,140,255,.15);color:var(--pur)}
+.uptime-bar{position:relative;background:var(--bg3);border-radius:4px;height:19px;overflow:hidden;min-width:90px}
+.uptime-fill{height:100%;border-radius:4px;transition:width .4s}
+.uptime-bar span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:10.5px;font-weight:600;text-shadow:0 1px 2px rgba(0,0,0,.7)}
+.form-card{background:var(--bg2);border:1px solid var(--brd);border-radius:8px;padding:16px;margin-bottom:20px}
+.form-row{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+.form-group{flex:1;min-width:140px}
+.form-group label{display:block;font-size:11px;color:var(--t2);margin-bottom:5px;text-transform:uppercase;letter-spacing:.4px}
+.form-group input,.form-group select{width:100%;background:var(--bg1);border:1px solid var(--brd);border-radius:4px;padding:7px 10px;color:var(--t1);font-size:12.5px;outline:none}
+.form-group input:focus,.form-group select:focus{border-color:var(--acc)}
+.chk{display:flex;align-items:center;gap:6px;padding-top:10px;font-size:12.5px;color:var(--t2);cursor:pointer}
+.btn{padding:7px 14px;border-radius:4px;border:1px solid var(--brd);cursor:pointer;font-size:12.5px;font-weight:500;transition:all .15s}
+.btn-p{background:var(--acc);color:#000;border-color:var(--acc)}
+.btn-p:hover{opacity:.85}
+.btn-ai{background:var(--pur);color:#fff;border-color:var(--pur)}
+.btn-ai:hover{opacity:.85}
+.btn-del{background:none;border:1px solid transparent;color:var(--red);cursor:pointer;padding:3px 8px;border-radius:4px;font-size:11.5px}
+.btn-del:hover{background:rgba(248,81,73,.15);border-color:var(--red)}
+.btn-sec{background:var(--bg3);color:var(--t1);border:1px solid var(--brd)}
+.btn-sec:hover{background:var(--brd)}
+.term-box{background:var(--bg0);border:1px solid var(--brd);border-radius:8px;padding:14px;font-family:var(--mono);font-size:12px;line-height:1.6;color:var(--t2);min-height:140px;max-height:450px;overflow-y:auto;white-space:pre-wrap}
+.terminal{background:var(--bg0);border:1px solid var(--brd);border-radius:8px;display:flex;flex-direction:column;height:calc(100vh - var(--hdr) - 100px);overflow:hidden}
+.term-bar{display:flex;gap:6px;padding:7px 10px;border-bottom:1px solid var(--brd);background:var(--bg2);flex-wrap:wrap}
+.term-bar button{background:var(--bg3);border:1px solid var(--brd);color:var(--t1);padding:3px 10px;border-radius:3px;cursor:pointer;font-size:11px;font-family:var(--mono)}
+.term-bar button:hover{background:var(--acc);color:#000}
+.term-out{flex:1;overflow-y:auto;padding:10px;font-family:var(--mono);font-size:12px;line-height:1.6;white-space:pre-wrap;word-break:break-all;color:var(--t2)}
+.term-out .cmd{color:var(--grn)}.term-out .err{color:var(--red)}.term-out .info{color:var(--acc)}
+.term-row{display:flex;align-items:center;padding:7px 10px;border-top:1px solid var(--brd);background:var(--bg2)}
+.term-ps1{font-family:var(--mono);font-size:12px;color:var(--grn);margin-right:8px;white-space:nowrap}
+.term-in{flex:1;background:none;border:none;color:var(--t1);font-family:var(--mono);font-size:12px;outline:none}
+
+/* AI Copilot View */
+.ai-layout{display:grid;grid-template-columns:1fr 340px;gap:18px;height:calc(100vh - var(--hdr) - 75px)}
+.ai-chat-card{background:var(--bg0);border:1px solid var(--brd);border-radius:8px;display:flex;flex-direction:column;overflow:hidden}
+.ai-chat-header{padding:10px 14px;border-bottom:1px solid var(--brd);background:var(--bg2);display:flex;align-items:center;justify-content:space-between}
+.ai-actions-bar{display:flex;gap:6px;padding:8px 12px;border-bottom:1px solid var(--brd);background:var(--bg1);flex-wrap:wrap}
+.ai-chip{background:var(--bg2);border:1px solid var(--brd);color:var(--t1);padding:3px 9px;border-radius:12px;font-size:11px;cursor:pointer;transition:all .15s}
+.ai-chip:hover{background:rgba(188,140,255,.15);border-color:var(--pur);color:var(--pur)}
+.ai-chat-body{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:14px}
+.ai-msg{max-width:85%;padding:10px 14px;border-radius:8px;font-size:12.5px;line-height:1.6}
+.ai-msg-user{align-self:flex-end;background:rgba(88,166,255,.15);border:1px solid rgba(88,166,255,.3);color:var(--t1)}
+.ai-msg-bot{align-self:flex-start;background:var(--bg2);border:1px solid var(--brd);color:var(--t1);white-space:pre-wrap;font-family:var(--mono);font-size:12px}
+.ai-msg-bot p{margin-bottom:8px}
+.ai-msg-bot code{background:var(--bg0);color:var(--acc)}
+.ai-chat-input-row{padding:10px;border-top:1px solid var(--brd);background:var(--bg2);display:flex;flex-direction:column;gap:6px}
+.ai-in-box{display:flex;gap:8px}
+.ai-in-box textarea{flex:1;background:var(--bg1);border:1px solid var(--brd);border-radius:4px;padding:8px 10px;color:var(--t1);font-size:12.5px;font-family:var(--font);resize:none;height:42px;outline:none}
+.ai-in-box textarea:focus{border-color:var(--pur)}
+.ai-cfg-card{background:var(--bg2);border:1px solid var(--brd);border-radius:8px;padding:16px;overflow-y:auto}
+
+#toasts{position:fixed;top:60px;right:20px;z-index:999;display:flex;flex-direction:column;gap:6px}
+.toast{padding:9px 14px;border-radius:5px;font-size:12px;animation:slideIn .25s ease;max-width:360px;color:#fff}
+.toast-ok{background:rgba(63,185,80,.92)}.toast-err{background:rgba(248,81,73,.92)}.toast-info{background:rgba(88,166,255,.92)}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+::-webkit-scrollbar{width:7px}::-webkit-scrollbar-track{background:var(--bg1)}::-webkit-scrollbar-thumb{background:var(--bg3);border-radius:4px}::-webkit-scrollbar-thumb:hover{background:var(--t3)}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="header">
+    <div class="logo"><span>&#9673;</span>vigilzero</div>
+    <div class="hdr-right">
+      <span><span class="health-dot" id="hdot"></span><span id="htxt">checking&hellip;</span></span>
+      <span style="color:var(--brd)">|</span>
+      <span id="hts">&mdash;</span>
+    </div>
+  </header>
+  <nav id="sidebar">
+    <a class="nav-item active" data-page="dashboard" onclick="go('dashboard')"><span>&#9632;</span> Dashboard</a>
+    <a class="nav-item" data-page="targets" onclick="go('targets')"><span>&#9678;</span> Targets</a>
+    <a class="nav-item" data-page="sla" onclick="go('sla')"><span>&#9636;</span> SLA</a>
+    <a class="nav-item" data-page="audits" onclick="go('audits')"><span>&#9672;</span> Audits</a>
+    <a class="nav-item" data-page="diagnostics" onclick="go('diagnostics')"><span>&#9881;</span> Diagnostics</a>
+    <a class="nav-item" data-page="qa" onclick="go('qa')"><span>&#129514;</span> QA Testing</a>
+    <a class="nav-item" data-page="ai" onclick="go('ai')"><span>&#129302;</span> AI Agent</a>
+    <a class="nav-item" data-page="alerts" onclick="go('alerts')"><span>&#128276;</span> Alerts &amp; Logs</a>
+    <a class="nav-item" data-page="metrics" onclick="go('metrics')"><span>&#9638;</span> Metrics</a>
+  </nav>
+  <main id="main">
+
+    <!-- DASHBOARD -->
+    <div id="pg-dashboard" class="page active">
+      <h2>Dashboard</h2>
+      <div id="tls-banner" class="banner">&#9888; Warning: One or more monitored targets have TLS certificates expiring within 14 days!</div>
+      <div class="cards">
+        <div class="card"><div class="card-label">Targets</div><div class="card-value" id="s-tgt">&mdash;</div></div>
+        <div class="card"><div class="card-label">Total Probes</div><div class="card-value" id="s-prb">&mdash;</div></div>
+        <div class="card"><div class="card-label">Avg SLA Uptime</div><div class="card-value" id="s-up">&mdash;</div></div>
+        <div class="card"><div class="card-label">Total Incidents</div><div class="card-value" id="s-inc">&mdash;</div></div>
+      </div>
+      <h3>Fleet Overview</h3>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>Host</th><th>Status</th><th>Latency</th><th>Probes</th><th>Last Probed</th></tr></thead>
+        <tbody id="tb-dash"><tr><td colspan="5" class="text-muted">Loading&hellip;</td></tr></tbody>
+      </table></div>
+    </div>
+
+    <!-- TARGETS -->
+    <div id="pg-targets" class="page">
+      <h2>Targets</h2>
+      <div class="form-card">
+        <h3>Add New Monitored Target</h3>
+        <form id="frm-add">
+          <div class="form-row">
+            <div class="form-group" style="flex:2"><label>Host / IP</label><input type="text" id="f-host" placeholder="e.g. vigilzero-api or 192.168.1.50" required></div>
+            <div class="form-group"><label>Expected Ports</label><input type="text" id="f-ports" placeholder="8000, 80, 443"></div>
+            <div class="form-group" style="min-width:100px"><label class="chk"><input type="checkbox" id="f-https" checked> HTTPS</label></div>
+            <div class="form-group" style="min-width:130px"><button type="submit" class="btn btn-p" style="width:100%">+ Add Target</button></div>
+          </div>
+        </form>
+      </div>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>ID</th><th>Host</th><th>Expected Ports</th><th>HTTPS</th><th>Created</th><th>Action</th></tr></thead>
+        <tbody id="tb-tgt"><tr><td colspan="6" class="text-muted">Loading&hellip;</td></tr></tbody>
+      </table></div>
+    </div>
+
+    <!-- SLA -->
+    <div id="pg-sla" class="page">
+      <h2>SLA Uptime &amp; Latency</h2>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>Host</th><th>Total Probes</th><th>Up</th><th>Uptime SLA</th><th>Avg Latency</th><th>Last Probed</th></tr></thead>
+        <tbody id="tb-sla"><tr><td colspan="6" class="text-muted">Loading&hellip;</td></tr></tbody>
+      </table></div>
+    </div>
+
+    <!-- AUDITS -->
+    <div id="pg-audits" class="page">
+      <h2>Security &amp; Port-Drift Audits</h2>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>Host</th><th>OWASP Score</th><th>Present Headers</th><th>Missing Headers</th><th>Port Drift</th><th>Audited At</th></tr></thead>
+        <tbody id="tb-aud"><tr><td colspan="6" class="text-muted">Loading&hellip;</td></tr></tbody>
+      </table></div>
+    </div>
+
+
+    <!-- QA TESTING (NEW) -->
+    <div id="pg-qa" class="page">
+      <h2>Quality Assurance &amp; Test Suite</h2>
+      
+      <!-- QA Summary Cards -->
+      <div class="cards">
+        <div class="card"><div class="card-label">Total Tests</div><div class="card-value" id="qa-s-tot">&mdash;</div></div>
+        <div class="card"><div class="card-label">Passed</div><div class="card-value up" id="qa-s-pass">&mdash;</div></div>
+        <div class="card"><div class="card-label">Failed</div><div class="card-value down" id="qa-s-fail">&mdash;</div></div>
+        <div class="card"><div class="card-label">Pass Rate</div><div class="card-value" id="qa-s-rate">&mdash;</div></div>
+        <div class="card"><div class="card-label">Duration</div><div class="card-value" style="font-size:20px" id="qa-s-dur">&mdash;</div></div>
+      </div>
+
+      <!-- Test Suite Controller -->
+      <div class="form-card" style="padding:14px 18px">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+          <div>
+            <h3 style="margin-bottom:4px">Automated Test Runner</h3>
+            <p style="font-size:12px;color:var(--t2)">Executes unit tests and live integration health checks across security boundaries, drift differential logic, and database integrity.</p>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <button class="btn btn-p" id="btn-qa-run" onclick="runQaSuite()">&#9654; Run Test Suite</button>
+            <div style="display:flex;gap:4px;background:var(--bg1);padding:3px;border-radius:4px;border:1px solid var(--brd)">
+              <button class="btn btn-sec" style="padding:3px 9px;font-size:11px" onclick="filterQa('all')">All</button>
+              <button class="btn btn-sec" style="padding:3px 9px;font-size:11px" onclick="filterQa('pass')">Passed</button>
+              <button class="btn btn-sec" style="padding:3px 9px;font-size:11px" onclick="filterQa('fail')">Failed</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Test Results View -->
+      <div id="qa-results-container" style="display:flex;flex-direction:column;gap:16px;margin-bottom:28px">
+        <div class="term-box" style="min-height:80px;display:flex;align-items:center;justify-content:center;color:var(--t2)">
+          Click "▶ Run Test Suite" to execute all automated test scenarios.
+        </div>
+      </div>
+
+      <!-- QA Interactive Workbench / Sandbox -->
+      <h2 style="margin-top:20px">Interactive QA Sandbox</h2>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-bottom:24px">
+        
+        <!-- Sandbox 1: Scope Guard Validator -->
+        <div class="form-card" style="margin-bottom:0">
+          <h3>1. Scope Guard Validator</h3>
+          <p style="font-size:11.5px;color:var(--t2);margin-bottom:10px">Test any IP/domain against SSRF boundary rules.</p>
+          <div style="display:flex;gap:6px">
+            <input type="text" id="sb-scope-host" placeholder="e.g. 10.0.0.1 or 8.8.8.8" style="background:var(--bg1);border:1px solid var(--brd);border-radius:4px;padding:6px 9px;color:var(--t1);font-size:12px;flex:1">
+            <button class="btn btn-p" onclick="testSbScope()">Check</button>
+          </div>
+          <div id="sb-scope-out" style="margin-top:10px;font-size:11.5px;font-family:var(--mono);color:var(--t2);min-height:36px"></div>
+        </div>
+
+        <!-- Sandbox 2: Port Drift Simulator -->
+        <div class="form-card" style="margin-bottom:0">
+          <h3>2. Port Drift Simulator</h3>
+          <p style="font-size:11.5px;color:var(--t2);margin-bottom:10px">Simulate expected vs observed open port differential.</p>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <input type="text" id="sb-drift-exp" placeholder="Expected (e.g. 80, 443, 22)" style="background:var(--bg1);border:1px solid var(--brd);border-radius:4px;padding:6px 9px;color:var(--t1);font-size:12px">
+            <input type="text" id="sb-drift-obs" placeholder="Observed (e.g. 80, 8080)" style="background:var(--bg1);border:1px solid var(--brd);border-radius:4px;padding:6px 9px;color:var(--t1);font-size:12px">
+            <button class="btn btn-p" onclick="testSbDrift()" style="align-self:flex-start">Calculate Drift</button>
+          </div>
+          <div id="sb-drift-out" style="margin-top:10px;font-size:11.5px;font-family:var(--mono);color:var(--t2);min-height:36px"></div>
+        </div>
+
+        <!-- Sandbox 3: OWASP Score Playground -->
+        <div class="form-card" style="margin-bottom:0">
+          <h3>3. OWASP Score Playground</h3>
+          <p style="font-size:11.5px;color:var(--t2);margin-bottom:10px">Toggle security headers to simulate score (0-100).</p>
+          <div style="display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--t2)">
+            <label class="chk" style="padding-top:0"><input type="checkbox" id="sb-h-hsts" checked onchange="calcSbHeaders()"> Strict-Transport-Security</label>
+            <label class="chk" style="padding-top:0"><input type="checkbox" id="sb-h-csp" checked onchange="calcSbHeaders()"> Content-Security-Policy</label>
+            <label class="chk" style="padding-top:0"><input type="checkbox" id="sb-h-cto" onchange="calcSbHeaders()"> X-Content-Type-Options</label>
+            <label class="chk" style="padding-top:0"><input type="checkbox" id="sb-h-xfo" onchange="calcSbHeaders()"> X-Frame-Options</label>
+          </div>
+          <div id="sb-header-out" style="margin-top:10px;font-size:12px;font-family:var(--mono);color:var(--t2);min-height:30px">
+            Score: <span class="badge b-yel">50/100</span> (2 missing)
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- DIAGNOSTICS -->
+    <div id="pg-diagnostics" class="page">
+      <h2>Interactive Diagnostics</h2>
+      <div class="form-card">
+        <h3>Run Ad-hoc Diagnostic Check</h3>
+        <p style="font-size:12.5px;color:var(--t2);margin-bottom:14px">Test network connectivity, TCP ports, HTTP headers, or TLS certificates on any allowlisted host without writing terminal commands.</p>
+        <form id="frm-diag">
+          <div class="form-row">
+            <div class="form-group" style="flex:2">
+              <label>Host / IP</label>
+              <input type="text" id="d-host" placeholder="vigilzero-api, localhost, 192.168.1.1" required>
+            </div>
+            <div class="form-group" style="min-width:90px;flex:1">
+              <label>Port</label>
+              <input type="number" id="d-port" value="80" placeholder="80">
+            </div>
+            <div class="form-group" style="flex:2">
+              <label>Diagnostic Tool</label>
+              <select id="d-action">
+                <option value="tcp_port">TCP Port Socket Test</option>
+                <option value="http_probe">HTTP / HTTPS Request &amp; Headers</option>
+                <option value="tls_inspect">TLS Certificate &amp; Expiry Check</option>
+                <option value="dns_lookup">DNS Forward Resolution</option>
+              </select>
+            </div>
+            <div class="form-group" style="min-width:140px">
+              <button type="submit" class="btn btn-p" id="btn-diag-run" style="width:100%">&#9654; Run Test</button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <h3>Diagnostic Output</h3>
+      <div class="term-box" id="diag-out">Ready. Select a target and tool above and click "Run Test".</div>
+    </div>
+
+    <!-- AI COPILOT / AGENT (NEW) -->
+    <div id="pg-ai" class="page">
+      <h2>DevSecOps AI Copilot</h2>
+      <div class="ai-layout">
+        <!-- Chat Window -->
+        <div class="ai-chat-card">
+          <div class="ai-chat-header">
+            <div style="font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px">
+              <span style="color:var(--pur)">&#9670;</span> AI Operations Assistant
+            </div>
+            <div style="font-size:11.5px;color:var(--t2)" id="ai-active-model">Model: &mdash;</div>
+          </div>
+          <!-- Quick Action Prompts -->
+          <div class="ai-actions-bar">
+            <div class="ai-chip" onclick="askAi('Analyze all monitored targets and provide an executive summary of our uptime and security posture.')">&#128737; Audit Posture</div>
+            <div class="ai-chip" onclick="askAi('Examine the recent incident logs and determine root causes and triage steps.')">&#128680; Incident RCA</div>
+            <div class="ai-chip" onclick="askAi('Generate production Nginx configuration snippets to fix our missing OWASP security response headers.')">&#128274; Fix OWASP Headers</div>
+            <div class="ai-chip" onclick="askAi('How should I investigate and remediate unexpected port drift on our targets?')">&#9888; Port Drift Plan</div>
+          </div>
+          <!-- Chat Feed -->
+          <div class="ai-chat-body" id="ai-feed">
+            <div class="ai-msg ai-msg-bot">Hello! I am your <strong>vigilzero AI Copilot</strong>. I have real-time visibility into your monitored targets, port-drift audits, SLA uptime, and incident logs. Ask me any DevSecOps or troubleshooting question, or configure your API key on the right!</div>
+          </div>
+          <!-- Chat Input -->
+          <div class="ai-chat-input-row">
+            <div style="display:flex;align-items:center;justify-content:space-between">
+              <label class="chk" style="padding-top:0"><input type="checkbox" id="ai-include-ctx" checked> <span style="font-size:11px;color:var(--t2)">Include live cluster telemetry &amp; targets in prompt</span></label>
+              <button class="btn btn-sec" style="padding:2px 8px;font-size:11px" onclick="clearAiChat()">Clear Chat</button>
+            </div>
+            <div class="ai-in-box">
+              <textarea id="ai-txt" placeholder="Ask AI about target downtime, Kubernetes runbooks, OWASP headers, iptables..."></textarea>
+              <button class="btn btn-ai" id="btn-ai-send" onclick="sendAiPrompt()">Send</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- AI Settings Sidebar -->
+        <div class="ai-cfg-card">
+          <h3>AI Agent Setup</h3>
+          <p style="font-size:12px;color:var(--t2);margin-bottom:14px">Plug in your API key to connect any AI model directly to your vigilzero monitoring telemetry.</p>
+          
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <div>
+              <label style="font-size:11px;color:var(--t2);display:block;margin-bottom:4px">PROVIDER</label>
+              <select id="ai-p-provider" onchange="onAiProviderChange()">
+                <option value="openai">OpenAI (ChatGPT)</option>
+                <option value="gemini">Google Gemini</option>
+                <option value="anthropic">Anthropic Claude</option>
+                <option value="ollama">Ollama (Local LLM)</option>
+                <option value="custom">Custom (DeepSeek, Groq, OpenRouter)</option>
+              </select>
+            </div>
+
+            <div>
+              <label style="font-size:11px;color:var(--t2);display:block;margin-bottom:4px">API KEY</label>
+              <input type="password" id="ai-p-key" placeholder="Paste your API key here">
+              <div id="ai-key-status" style="font-size:11px;color:var(--grn);margin-top:3px"></div>
+            </div>
+
+            <div>
+              <label style="font-size:11px;color:var(--t2);display:block;margin-bottom:4px">MODEL NAME</label>
+              <input type="text" id="ai-p-model" value="gpt-4o" placeholder="gpt-4o, gemini-1.5-flash, etc.">
+            </div>
+
+            <div id="grp-base-url" style="display:none">
+              <label style="font-size:11px;color:var(--t2);display:block;margin-bottom:4px">CUSTOM BASE URL (OPTIONAL)</label>
+              <input type="text" id="ai-p-url" placeholder="https://api.deepseek.com/v1/chat/completions">
+            </div>
+
+            <button class="btn btn-p" onclick="saveAiSettings()" style="width:100%;margin-top:6px">Save AI Settings</button>
+          </div>
+
+          <div style="margin-top:20px;padding-top:14px;border-top:1px solid var(--brd);font-size:11.5px;color:var(--t2);line-height:1.5">
+            <strong>Supported Providers:</strong><br>
+            &bull; <strong>OpenAI</strong>: <code>gpt-4o</code>, <code>gpt-4o-mini</code><br>
+            &bull; <strong>Gemini</strong>: <code>gemini-1.5-flash</code>, <code>gemini-1.5-pro</code><br>
+            &bull; <strong>Claude</strong>: <code>claude-3-5-sonnet-20241022</code><br>
+            &bull; <strong>Ollama / Local</strong>: <code>http://host.docker.internal:11434</code>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ALERTS & WEBHOOKS -->
+    <div id="pg-alerts" class="page">
+      <h2>Alerting &amp; Incident Log</h2>
+      <div class="form-card">
+        <h3>Discord / Slack Webhook Integration</h3>
+        <p style="font-size:12.5px;color:var(--t2);margin-bottom:14px">Configure an incoming webhook URL to automatically receive alert cards when a target goes DOWN, unexpected ports DRIFT open, or a TLS cert approaches expiration.</p>
+        <div class="form-row">
+          <div class="form-group" style="flex:3">
+            <label>Webhook URL (Discord / Slack)</label>
+            <input type="text" id="w-url" placeholder="https://discord.com/api/webhooks/... or https://hooks.slack.com/services/...">
+          </div>
+          <div class="form-group" style="min-width:120px">
+            <button class="btn btn-p" onclick="saveWebhook()" style="width:100%">Save Webhook</button>
+          </div>
+          <div class="form-group" style="min-width:120px">
+            <button class="btn btn-sec" onclick="testWebhook()" style="width:100%">Send Test Alert</button>
+          </div>
+        </div>
+      </div>
+
+      <h3>Recent Incident Event Stream</h3>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>Time</th><th>Target</th><th>Incident Type</th><th>Details</th></tr></thead>
+        <tbody id="tb-inc"><tr><td colspan="4" class="text-muted">Loading&hellip;</td></tr></tbody>
+      </table></div>
+    </div>
+
+    <!-- METRICS -->
+    <div id="pg-metrics" class="page">
+      <h2>Prometheus Metrics</h2>
+      <div class="term-box" style="max-height:600px"><pre id="metrics-pre">Loading&hellip;</pre></div>
+    </div>
+
+
+  </main>
+</div>
+<div id="toasts"></div>
+
+<script>
+/* ── vigilzero dashboard client ── */
+let cur='dashboard',ws=null,hist=[],hidx=-1;
+
+async function api(p){const r=await fetch(p);if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
+async function apiPost(p,b){const r=await fetch(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});if(!r.ok){const err=await r.json().catch(()=>({}));throw new Error(err.detail||'HTTP '+r.status);}return r.json()}
+async function apiDel(p){const r=await fetch(p,{method:'DELETE'});if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
+async function apiTxt(p){const r=await fetch(p);if(!r.ok)throw new Error('HTTP '+r.status);return r.text()}
+
+function go(p){
+  cur=p;
+  document.querySelectorAll('.nav-item').forEach(el=>el.classList.toggle('active',el.dataset.page===p));
+  document.querySelectorAll('.page').forEach(el=>el.classList.toggle('active',el.id==='pg-'+p));
+  load(p);
+}
+
+async function load(p){
+  try{
+    if(p==='dashboard')await ldDash();
+    else if(p==='targets')await ldTgt();
+    else if(p==='sla')await ldSla();
+    else if(p==='audits')await ldAud();
+    else if(p==='ai')await ldAi();
+    else if(p==='alerts')await ldInc();
+    else if(p==='metrics')await ldMet();
+  }catch(e){console.error(e)}
+}
+
+async function chkHealth(){
+  try{
+    await api('/health');
+    document.getElementById('hdot').className='health-dot ok';
+    document.getElementById('htxt').textContent='healthy';
+  }catch{
+    document.getElementById('hdot').className='health-dot bad';
+    document.getElementById('htxt').textContent='degraded';
+  }
+  document.getElementById('hts').textContent=new Date().toLocaleTimeString();
+}
+
+/* Dashboard */
+async function ldDash(){
+  const [tgts,sla,stats]=await Promise.all([api('/targets').catch(()=>[]),api('/sla/summary').catch(()=>[]),api('/stats').catch(()=>({}))]);
+  document.getElementById('s-tgt').textContent=tgts.length;
+  document.getElementById('s-prb').textContent=stats.probes||0;
+  const avg=sla.length?sla.reduce((s,t)=>s+(t.uptime_pct||0),0)/sla.length:0;
+  const ue=document.getElementById('s-up');ue.textContent=avg.toFixed(1)+'%';ue.className='card-value '+(avg>=50?'up':'down');
+  document.getElementById('s-inc').textContent=stats.incidents||0;
+
+  const tb=document.getElementById('tls-banner');
+  if(stats.tls_expiring&&stats.tls_expiring>0){tb.style.display='flex';}else{tb.style.display='none';}
+
+  let r='';
+  for(const t of sla){
+    const up=t.up_probes>0;
+    r+=`<tr><td><span class="dot ${up?'dot-up':'dot-down'}"></span><strong>${t.host}</strong></td><td>${up?'UP':'DOWN'}</td><td>${t.avg_latency_ms!=null?t.avg_latency_ms.toFixed(0)+' ms':'\u2014'}</td><td>${t.total_probes||0}</td><td>${t.last_probed_at?new Date(t.last_probed_at).toLocaleString():'\u2014'}</td></tr>`;
+  }
+  document.getElementById('tb-dash').innerHTML=r||'<tr><td colspan="5" class="text-muted">No probe data yet.</td></tr>';
+}
+
+/* Targets */
+async function ldTgt(){
+  const tgts=await api('/targets').catch(()=>[]);
+  let r='';
+  for(const t of tgts){
+    r+=`<tr><td>${t.id}</td><td><strong>${t.host}</strong></td><td><code>${(t.expected_ports||[]).join(', ')||'\u2014'}</code></td><td>${t.https_enabled?'\u2713':'\u2014'}</td><td>${new Date(t.created_at).toLocaleString()}</td><td><button class="btn-del" onclick="delTgt(${t.id},'${t.host}')">&#128465; Delete</button></td></tr>`;
+  }
+  document.getElementById('tb-tgt').innerHTML=r||'<tr><td colspan="6" class="text-muted">No targets registered.</td></tr>';
+}
+
+async function delTgt(id,host){
+  if(!confirm(`Delete target "${host}"? All probe history for this target will be removed.`))return;
+  try{
+    await apiDel(`/targets/${id}`);
+    notify(`Target ${host} deleted`,'ok');
+    await ldTgt();
+  }catch(e){notify('Delete failed: '+e.message,'err')}
+}
+
+document.getElementById('frm-add').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const host=document.getElementById('f-host').value.trim();
+  const ps=document.getElementById('f-ports').value.trim();
+  const https=document.getElementById('f-https').checked;
+  const ports=ps?ps.split(',').map(p=>parseInt(p.trim())).filter(p=>!isNaN(p)):[];
+  try{
+    await apiPost('/targets',{host,expected_ports:ports,https_enabled:https});
+    notify(`Target "${host}" registered`,'ok');
+    document.getElementById('frm-add').reset();
+    document.getElementById('f-https').checked=true;
+    await ldTgt();
+  }catch(err){notify('Failed: '+err.message,'err')}
+});
+
+/* SLA */
+async function ldSla(){
+  const sla=await api('/sla/summary').catch(()=>[]);
+  let r='';
+  for(const t of sla){
+    const pct=t.uptime_pct||0;
+    const c=pct>=99?'var(--grn)':pct>=95?'var(--yel)':'var(--red)';
+    const bar=`<div class="uptime-bar"><div class="uptime-fill" style="width:${pct}%;background:${c}"></div><span>${pct.toFixed(2)}%</span></div>`;
+    r+=`<tr><td><strong>${t.host}</strong></td><td>${t.total_probes||0}</td><td>${t.up_probes||0}</td><td>${bar}</td><td>${t.avg_latency_ms!=null?t.avg_latency_ms.toFixed(0)+' ms':'\u2014'}</td><td>${t.last_probed_at?new Date(t.last_probed_at).toLocaleString():'\u2014'}</td></tr>`;
+  }
+  document.getElementById('tb-sla').innerHTML=r||'<tr><td colspan="6" class="text-muted">No SLA data yet.</td></tr>';
+}
+
+/* Audits */
+async function ldAud(){
+  try{
+    const audits=await api('/audits/latest');
+    let r='';
+    for(const a of audits){
+      const sc=a.header_score||0;
+      const bc=sc>=75?'b-grn':sc>=50?'b-yel':'b-red';
+      const pr=(a.headers_present||[]).map(h=>`<span class="badge b-grn">${h}</span>`).join(' ')||'\u2014';
+      const ms=(a.headers_missing||[]).map(h=>`<span class="badge b-red">${h}</span>`).join(' ')||'\u2014';
+      let dr='<span class="badge b-grn">No drift</span>';
+      const d=a.port_drift||{};
+      if((d.missing&&d.missing.length)||(d.surprise&&d.surprise.length)){
+        dr='';
+        if(d.missing)dr+=d.missing.map(p=>`<span class="badge b-red">&darr;${p}</span>`).join(' ');
+        if(d.surprise)dr+=' '+d.surprise.map(p=>`<span class="badge b-yel">&uarr;${p}</span>`).join(' ');
+      }
+      r+=`<tr><td><strong>${a.host}</strong></td><td><span class="badge ${bc}">${sc}/100</span></td><td>${pr}</td><td>${ms}</td><td>${dr}</td><td>${a.audited_at?new Date(a.audited_at).toLocaleString():'\u2014'}</td></tr>`;
+    }
+    document.getElementById('tb-aud').innerHTML=r||'<tr><td colspan="6" class="text-muted">No audit data yet.</td></tr>';
+  }catch{
+    document.getElementById('tb-aud').innerHTML='<tr><td colspan="6" class="text-muted">No audit records found.</td></tr>';
+  }
+}
+
+/* Diagnostics */
+document.getElementById('frm-diag').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const host=document.getElementById('d-host').value.trim();
+  const port=parseInt(document.getElementById('d-port').value.trim())||80;
+  const action=document.getElementById('d-action').value;
+  const out=document.getElementById('diag-out');
+  const btn=document.getElementById('btn-diag-run');
+
+  btn.disabled=true;
+  btn.textContent='Executing...';
+  out.textContent=`[${new Date().toLocaleTimeString()}] Running ${action} against ${host}:${port}...
+`;
+
+  try{
+    const res=await apiPost('/diagnostics/run',{host,port,action});
+    out.textContent+=JSON.stringify(res,null,2);
+    notify('Diagnostic check completed','ok');
+  }catch(err){
+    out.textContent+=`
+ERROR: ${err.message}`;
+    notify('Diagnostic failed: '+err.message,'err');
+  }finally{
+    btn.disabled=false;
+    btn.innerHTML='&#9654; Run Test';
+  }
+});
+
+/* AI Copilot Client */
+async function ldAi(){
+  try{
+    const cfg=await api('/settings/ai');
+    document.getElementById('ai-p-provider').value=cfg.provider||'openai';
+    document.getElementById('ai-p-model').value=cfg.model||'gpt-4o';
+    document.getElementById('ai-p-url').value=cfg.base_url||'';
+    document.getElementById('ai-active-model').textContent=`Active: ${cfg.provider.toUpperCase()} (${cfg.model||'default'})`;
+    const st=document.getElementById('ai-key-status');
+    if(cfg.has_key){
+      st.textContent=`Key saved: ${cfg.masked_key}`;
+    }else{
+      st.textContent=cfg.provider==='ollama'?'No key needed for Ollama':'No key configured yet';
+      st.style.color='var(--yel)';
+    }
+    onAiProviderChange();
+  }catch(e){console.error(e)}
+}
+
+function onAiProviderChange(){
+  const p=document.getElementById('ai-p-provider').value;
+  const m=document.getElementById('ai-p-model');
+  const grpUrl=document.getElementById('grp-base-url');
+  if(p==='openai'){m.value='gpt-4o';grpUrl.style.display='none';}
+  else if(p==='gemini'){m.value='gemini-1.5-flash';grpUrl.style.display='none';}
+  else if(p==='anthropic'){m.value='claude-3-5-sonnet-20241022';grpUrl.style.display='none';}
+  else if(p==='ollama'){m.value='llama3';grpUrl.style.display='block';document.getElementById('ai-p-url').placeholder='http://host.docker.internal:11434/v1/chat/completions';}
+  else if(p==='custom'){grpUrl.style.display='block';}
+}
+
+async function saveAiSettings(){
+  const provider=document.getElementById('ai-p-provider').value;
+  const key=document.getElementById('ai-p-key').value.trim();
+  const model=document.getElementById('ai-p-model').value.trim();
+  const url=document.getElementById('ai-p-url').value.trim();
+  try{
+    await apiPost('/settings/ai',{provider,api_key:key,model,base_url:url});
+    notify('AI Agent settings saved','ok');
+    document.getElementById('ai-p-key').value='';
+    await ldAi();
+  }catch(e){notify('Failed to save AI config: '+e.message,'err')}
+}
+
+function askAi(promptText){
+  document.getElementById('ai-txt').value=promptText;
+  sendAiPrompt();
+}
+
+async function sendAiPrompt(){
+  const txt=document.getElementById('ai-txt');
+  const p=txt.value.trim();
+  if(!p)return;
+  const incCtx=document.getElementById('ai-include-ctx').checked;
+  const feed=document.getElementById('ai-feed');
+  const btn=document.getElementById('btn-ai-send');
+
+  // User msg
+  const udiv=document.createElement('div');
+  udiv.className='ai-msg ai-msg-user';
+  udiv.textContent=p;
+  feed.appendChild(udiv);
+  txt.value='';
+
+  // Bot loading msg
+  const bdiv=document.createElement('div');
+  bdiv.className='ai-msg ai-msg-bot';
+  bdiv.textContent='Analyzing telemetry and formulating DevSecOps guidance...';
+  feed.appendChild(bdiv);
+  feed.scrollTop=feed.scrollHeight;
+
+  btn.disabled=true;
+  btn.textContent='Thinking...';
+
+  try{
+    const res=await apiPost('/ai/chat',{prompt:p,include_context:incCtx});
+    bdiv.textContent=res.response||'No response.';
+  }catch(err){
+    bdiv.textContent=`[AI Agent Error: ${err.message}]`;
+    bdiv.style.color='var(--red)';
+  }finally{
+    btn.disabled=false;
+    btn.textContent='Send';
+    feed.scrollTop=feed.scrollHeight;
+  }
+}
+
+function clearAiChat(){
+  document.getElementById('ai-feed').innerHTML='<div class="ai-msg ai-msg-bot">Chat history cleared. How can I assist with your DevSecOps operations?</div>';
+}
+
+/* Alerts & Incidents */
+async function ldInc(){
+  const w=await api('/settings/webhook').catch(()=>({webhook_url:''}));
+  document.getElementById('w-url').value=w.webhook_url||'';
+  const incs=await api('/incidents').catch(()=>[]);
+  let r='';
+  for(const i of incs){
+    const bc=i.incident_type==='target_down'?'b-red':(i.incident_type==='port_drift'?'b-yel':'b-pur');
+    r+=`<tr><td>${new Date(i.occurred_at).toLocaleString()}</td><td><strong>${i.host}</strong></td><td><span class="badge ${bc}">${i.incident_type}</span></td><td><code>${JSON.stringify(i.detail)}</code></td></tr>`;
+  }
+  document.getElementById('tb-inc').innerHTML=r||'<tr><td colspan="4" class="text-muted">No incidents recorded yet.</td></tr>';
+}
+
+async function saveWebhook(){
+  const url=document.getElementById('w-url').value.trim();
+  try{
+    await apiPost('/settings/webhook',{webhook_url:url});
+    notify('Webhook configuration saved','ok');
+  }catch(e){notify('Save failed: '+e.message,'err')}
+}
+
+async function testWebhook(){
+  try{
+    const res=await apiPost('/settings/test-webhook',{});
+    notify(res.message||'Test alert dispatched!','ok');
+  }catch(e){notify('Test failed: '+e.message,'err')}
+}
+
+/* Metrics */
+async function ldMet(){
+  try{const t=await apiTxt('/metrics');document.getElementById('metrics-pre').textContent=t}
+  catch{document.getElementById('metrics-pre').textContent='Failed to load metrics.'}
+}
+
+/* Toast */
+function notify(m,t){const e=document.createElement('div');e.className='toast toast-'+t;e.textContent=m;document.getElementById('toasts').appendChild(e);setTimeout(()=>e.remove(),3500)}
+
+/* Auto-refresh */
+setInterval(()=>{chkHealth();if(cur!=='metrics'&&cur!=='diagnostics'&&cur!=='ai')load(cur)},15000);
+chkHealth();load('dashboard');initWS();
+</script>
+</body>
+</html>
